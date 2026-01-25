@@ -2,6 +2,8 @@
 
 A trick to dramatically increase macOS head pointer sensitivity by creating large virtual screen area.
 
+![Display arrangement showing virtual screens in diagonal chain](display-arrangement.png)
+
 ## The Problem
 
 macOS Head Pointer (an accessibility feature that moves the cursor by tracking head movement) scales its sensitivity based on total screen area. With a single monitor, the sensitivity can feel sluggish—small head movements don't translate to enough cursor movement.
