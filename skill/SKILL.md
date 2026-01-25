@@ -1,22 +1,57 @@
 ---
 name: apply-display-arrangement
-description: Apply display arrangement preferences for head pointer sensitivity setup. Configures virtual screens arranged diagonally with external monitor and built-in display. Use flags to specify screen size and count. Triggers on "apply display arrangement", "set up displays", "configure monitors", "arrange displays".
+description: Apply display arrangement for head pointer sensitivity. Supports four sensitivity levels (low, medium, high, ultra high) with different virtual screen configurations. Triggers on "apply display arrangement", "set up displays", "configure monitors", "low/medium/high/ultra high sensitivity".
 ---
 
 # Apply Display Arrangement
 
 Configures virtual screens and physical displays for head pointer sensitivity. Creates a diagonal chain of virtual screens leading to the external monitor, with the built-in display centered below.
 
-## Jack's Preferred Configuration
+**Sensitivity levels:** Low → Medium → High → Ultra High (more screens = more sensitivity)
+
+## Sensitivity Configurations
+
+Choose a sensitivity level based on how much head pointer sensitivity you need:
+
+### Ultra High Sensitivity
 
 ```bash
 ~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000,8000,500,500,8000"
 ```
 
-This creates 6 skinny rectangles (alternating tall/wide) achieving:
+- **6 screens**: 8000x500, 500x8000, 8000x500, 500x8000, 8000x500, 500x8000
 - **~25,500 x 25,500 pixel bounding box extension**
-- **~96MB total RAM** (vs ~768MB for equivalent square screens)
-- **~24M total pixels** (8x more efficient than squares)
+- **~96MB total RAM**
+
+### High Sensitivity
+
+```bash
+~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000"
+```
+
+- **4 screens**: 8000x500, 500x8000, 8000x500, 500x8000
+- **~17,000 x 17,000 pixel bounding box extension**
+- **~64MB total RAM**
+
+### Medium Sensitivity
+
+```bash
+~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000"
+```
+
+- **2 screens**: 8000x500, 500x8000
+- **~8,500 x 8,500 pixel bounding box extension**
+- **~32MB total RAM**
+
+### Low Sensitivity
+
+```bash
+~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "4000,500,500,4000"
+```
+
+- **2 screens**: 4000x500, 500x4000
+- **~4,500 x 4,500 pixel bounding box extension**
+- **~16MB total RAM**
 
 ## Usage
 
