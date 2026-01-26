@@ -553,32 +553,33 @@ main() {
 
     # Validate inputs
     if [ "$use_list" = true ]; then
-        # Validate dimensions list
+        # Empty list means no virtual screens
         if [ -z "$dimensions_list" ]; then
-            error "Dimensions list cannot be empty"
-        fi
-        # Check that all values are positive integers
-        IFS=',' read -ra dims <<< "$dimensions_list"
-        local num_values=${#dims[@]}
-        if [ $((num_values % 2)) -ne 0 ]; then
-            error "Dimensions list must have even number of values (height,width pairs)"
-        fi
-        if [ "$num_values" -lt 2 ]; then
-            error "Dimensions list must have at least one height,width pair"
-        fi
-        for val in "${dims[@]}"; do
-            if ! [[ "$val" =~ ^[0-9]+$ ]] || [ "$val" -lt 100 ]; then
-                error "All dimensions must be positive integers >= 100, got: $val"
+            count=0
+        else
+            # Check that all values are positive integers
+            IFS=',' read -ra dims <<< "$dimensions_list"
+            local num_values=${#dims[@]}
+            if [ $((num_values % 2)) -ne 0 ]; then
+                error "Dimensions list must have even number of values (height,width pairs)"
             fi
-        done
-        count=$((num_values / 2))
+            if [ "$num_values" -lt 2 ]; then
+                error "Dimensions list must have at least one height,width pair"
+            fi
+            for val in "${dims[@]}"; do
+                if ! [[ "$val" =~ ^[0-9]+$ ]] || [ "$val" -lt 100 ]; then
+                    error "All dimensions must be positive integers >= 100, got: $val"
+                fi
+            done
+            count=$((num_values / 2))
+        fi
     else
         # Validate size and count
         if ! [[ "$size" =~ ^[0-9]+$ ]] || [ "$size" -lt 100 ]; then
             error "Size must be a positive integer >= 100"
         fi
-        if ! [[ "$count" =~ ^[0-9]+$ ]] || [ "$count" -lt 1 ]; then
-            error "Count must be a positive integer >= 1"
+        if ! [[ "$count" =~ ^[0-9]+$ ]]; then
+            error "Count must be a non-negative integer"
         fi
     fi
 
@@ -591,7 +592,9 @@ main() {
     # Start
     echo ""
     echo "Applying display arrangement..."
-    if [ "$use_list" = true ]; then
+    if [ "$count" -eq 0 ]; then
+        echo "  Configuration: No virtual screens (reset mode)"
+    elif [ "$use_list" = true ]; then
         echo "  Configuration: $count virtual screens with custom dimensions"
         echo "  Dimensions: $dimensions_list"
     else
@@ -626,7 +629,9 @@ main() {
     log_all_display_states
 
     # Step 5: Create virtual screens ONE AT A TIME, positioning each before creating the next
-    if [ "$use_list" = true ]; then
+    if [ "$count" -eq 0 ]; then
+        log "No virtual screens to create (count=0)"
+    elif [ "$use_list" = true ]; then
         create_virtual_screens_from_list "$dimensions_list" "$anchor_x" "$anchor_y"
     else
         create_virtual_screens_diagonally "$size" "$count" "$anchor_x" "$anchor_y"
@@ -653,7 +658,9 @@ main() {
     echo "    External monitor (anchor): ($anchor_x, $anchor_y)"
     echo "    Built-in display: ($builtin_x, $builtin_y)"
 
-    if [ "$use_list" = true ]; then
+    if [ "$count" -eq 0 ]; then
+        echo "    (No virtual screens)"
+    elif [ "$use_list" = true ]; then
         # Calculate cumulative offsets for the list mode
         IFS=',' read -ra dims <<< "$dimensions_list"
         local sum_x=0
