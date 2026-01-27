@@ -1,13 +1,13 @@
 ---
 name: apply-display-arrangement
-description: Apply display arrangement for head pointer sensitivity. Supports six sensitivity levels (none, low, medium, medium high, high, ultra high) with different virtual screen configurations. Triggers on "apply display arrangement", "set up displays", "configure monitors", "none/low/medium/medium high/high/ultra high sensitivity", "reset displays".
+description: Apply display arrangement for head pointer sensitivity. Supports seven sensitivity levels (none, low, medium, medium medium high, medium high, high, ultra high) with different virtual screen configurations. Triggers on "apply display arrangement", "set up displays", "configure monitors", "none/low/medium/medium medium high/medium high/high/ultra high sensitivity", "reset displays".
 ---
 
 # Apply Display Arrangement
 
 Configures virtual screens and physical displays for head pointer sensitivity. Creates a diagonal chain of virtual screens leading to the external monitor, with the built-in display centered below.
 
-**Sensitivity levels:** None → Low → Medium → Medium High → High → Ultra High (more screens = more sensitivity)
+**Sensitivity levels:** None → Low → Medium → Medium Medium High → Medium High → High → Ultra High (more screens = more sensitivity)
 
 ## Sensitivity Configurations
 
@@ -63,6 +63,16 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 - **2 screens**: 8000x500, 500x8000
 - **~8,500 x 8,500 pixel bounding box extension**
 - **~32MB total RAM**
+
+### Medium Medium High Sensitivity
+
+```bash
+~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000,2000,500,500,2000"
+```
+
+- **4 screens**: 8000x500, 500x8000, 2000x500, 500x2000
+- **~10,500 x 10,500 pixel bounding box extension**
+- **~40MB total RAM**
 
 ### Low Sensitivity
 
