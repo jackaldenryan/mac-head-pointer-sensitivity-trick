@@ -24,6 +24,9 @@ set -e
 CLI=~/.local/bin/betterdisplaycli
 SCRIPT_DIR="$(dirname "$0")"
 
+# Color profile for virtual screens (Generic RGB minimizes colorsyncd CPU usage)
+GENERIC_RGB_PROFILE="file:///System/Library/ColorSync/Profiles/Generic%20RGB%20Profile.icc"
+
 # External monitor constants
 EXTERNAL_MONITOR_NAME="G34WQC A"
 EXTERNAL_MONITOR_MODE=51  # 2048x858 @ 50Hz
@@ -330,17 +333,18 @@ create_and_position_virtual_screen() {
     local aspect_w=$((width / gcd_val))
     local aspect_h=$((height / gcd_val))
 
-    # Create the virtual screen
+    # Create the virtual screen (with HiDPI disabled to reduce memory usage)
     if ! $CLI create -type=VirtualScreen \
         -virtualScreenName="$screen_name" \
         -aspectWidth="$aspect_w" \
         -aspectHeight="$aspect_h" \
         -useResolutionList=on \
         -resolutionList="${width}x${height}" \
+        -virtualScreenHiDPI=off \
         -connected=on 2>/dev/null; then
         error "Failed to create virtual screen $index"
     fi
-    sleep 2  # Give time for screen to be created
+    sleep 3  # Give time for screen to be created and registered
 
     # Get the tag ID of the screen we just created (by name)
     local tag_id
@@ -356,6 +360,15 @@ create_and_position_virtual_screen() {
     fi
 
     debug "Got tag ID: $tag_id"
+
+    # Set color profile to Generic RGB to minimize colorsyncd CPU usage
+    debug "Setting color profile to Generic RGB"
+    $CLI set -tagID="$tag_id" -colorProfileURL="$GENERIC_RGB_PROFILE" 2>/dev/null || true
+
+    # Suspend image adjustments to reduce GPU processing overhead
+    debug "Suspending image adjustments"
+    $CLI set -tagID="$tag_id" -suspendImageAdjustments=on 2>/dev/null || true
+    sleep 0.5
 
     # Check initial state after creation
     local initial_pos initial_res
