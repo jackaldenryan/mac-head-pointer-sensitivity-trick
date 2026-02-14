@@ -188,6 +188,7 @@ The skinniest "safe" dimension is **500 pixels**. Dimensions like 8000x100 are m
 | `scripts/apply-arrangement.sh` | Main script |
 | `scripts/move-windows-to-main.scpt` | AppleScript to move windows |
 | `SKILL.md` | This documentation |
+| `BETTERDISPLAY-CLI.md` | BetterDisplay CLI reference (color profiles, optimizations, etc.) |
 
 ---
 
@@ -234,3 +235,11 @@ Virtual screen RAM scales with pixel count:
 - 2000x2000 = ~16MB per screen
 
 Skinny rectangles achieve **8x fewer pixels** for similar bounding box.
+
+### CPU Optimization (colorsyncd)
+
+The script sets all virtual screens to use **Generic RGB Profile** instead of device-specific profiles. This minimizes CPU usage from `colorsyncd`, which otherwise works harder with wide-gamut or device-calibrated profiles.
+
+Additionally, **HiDPI is disabled** on virtual screens to reduce memory usage (HiDPI uses 4x pixels).
+
+See [`BETTERDISPLAY-CLI.md`](BETTERDISPLAY-CLI.md) for more details on BetterDisplay CLI options and optimizations.
