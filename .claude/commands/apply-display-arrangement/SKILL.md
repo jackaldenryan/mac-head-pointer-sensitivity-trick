@@ -16,7 +16,7 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 ### None (Reset)
 
 ```bash
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l ""
+scripts/apply-arrangement.sh -l ""
 ```
 
 - **0 screens**: No virtual screens
@@ -27,7 +27,7 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 ### Ultra High Sensitivity
 
 ```bash
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000,8000,500,500,8000"
+scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000,8000,500,500,8000"
 ```
 
 - **6 screens**: 8000x500, 500x8000, 8000x500, 500x8000, 8000x500, 500x8000
@@ -37,7 +37,7 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 ### High Sensitivity
 
 ```bash
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000"
+scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000"
 ```
 
 - **4 screens**: 8000x500, 500x8000, 8000x500, 500x8000
@@ -47,7 +47,7 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 ### Medium High Sensitivity
 
 ```bash
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000,4000,500,500,4000"
+scripts/apply-arrangement.sh -l "8000,500,500,8000,4000,500,500,4000"
 ```
 
 - **4 screens**: 8000x500, 500x8000, 4000x500, 500x4000
@@ -57,7 +57,7 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 ### Medium Sensitivity
 
 ```bash
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000"
+scripts/apply-arrangement.sh -l "8000,500,500,8000"
 ```
 
 - **2 screens**: 8000x500, 500x8000
@@ -67,7 +67,7 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 ### Medium Medium High Sensitivity
 
 ```bash
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "8000,500,500,8000,2000,500,500,2000"
+scripts/apply-arrangement.sh -l "8000,500,500,8000,2000,500,500,2000"
 ```
 
 - **4 screens**: 8000x500, 500x8000, 2000x500, 500x2000
@@ -77,7 +77,7 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 ### Low Sensitivity
 
 ```bash
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "4000,500,500,4000"
+scripts/apply-arrangement.sh -l "4000,500,500,4000"
 ```
 
 - **2 screens**: 4000x500, 500x4000
@@ -88,10 +88,10 @@ Choose a sensitivity level based on how much head pointer sensitivity you need:
 
 ```bash
 # Custom dimensions (recommended)
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -l "h1,w1,h2,w2,..."
+scripts/apply-arrangement.sh -l "h1,w1,h2,w2,..."
 
 # Square screens (same size for all)
-~/Desktop/Projects-active/mac-head-pointer-sensitivity-trick/skill/scripts/apply-arrangement.sh -s SIZE -n COUNT
+scripts/apply-arrangement.sh -s SIZE -n COUNT
 ```
 
 ### Flags
@@ -188,7 +188,7 @@ The skinniest "safe" dimension is **500 pixels**. Dimensions like 8000x100 are m
 | `scripts/apply-arrangement.sh` | Main script |
 | `scripts/move-windows-to-main.scpt` | AppleScript to move windows |
 | `SKILL.md` | This documentation |
-| `BETTERDISPLAY-CLI.md` | BetterDisplay CLI reference (color profiles, optimizations, etc.) |
+| `references/BETTERDISPLAY-CLI.md` | BetterDisplay CLI reference (color profiles, optimizations, etc.) |
 
 ---
 
@@ -242,4 +242,4 @@ The script sets all virtual screens to use **Generic RGB Profile** instead of de
 
 Additionally, **HiDPI is disabled** on virtual screens to reduce memory usage (HiDPI uses 4x pixels).
 
-See [`BETTERDISPLAY-CLI.md`](BETTERDISPLAY-CLI.md) for more details on BetterDisplay CLI options and optimizations.
+See [`references/BETTERDISPLAY-CLI.md`](references/BETTERDISPLAY-CLI.md) for more details on BetterDisplay CLI options and optimizations.
