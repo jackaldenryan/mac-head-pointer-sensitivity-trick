@@ -11,7 +11,9 @@ Configures virtual screens and physical displays for head pointer sensitivity. C
 
 ## Sensitivity Configurations
 
-Choose a sensitivity level based on how much head pointer sensitivity you need:
+Choose a sensitivity level based on how much head pointer sensitivity you need. Levels are listed low → high (bigger bounding box = more sensitivity).
+
+> **Every virtual-screen dimension is kept ≤ 7600px on purpose.** BetterDisplay cannot connect a virtual screen whose width or height is ~7700px or larger, so larger bounding boxes are built from more screens rather than bigger ones. See [Maximum Virtual Screen Dimension](#maximum-virtual-screen-dimension). (Low and Medium below have been run end-to-end; the higher levels use the exact same screen pattern with all dimensions ≤ 7600px.)
 
 ### None (Reset)
 
@@ -24,65 +26,66 @@ scripts/apply-arrangement.sh -l ""
 - Sets up physical displays (external monitor + built-in) only
 - **0MB additional RAM**
 
-### Ultra High Sensitivity
-
-```bash
-scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000,8000,500,500,8000"
-```
-
-- **6 screens**: 8000x500, 500x8000, 8000x500, 500x8000, 8000x500, 500x8000
-- **~25,500 x 25,500 pixel bounding box extension**
-- **~96MB total RAM**
-
-### High Sensitivity
-
-```bash
-scripts/apply-arrangement.sh -l "8000,500,500,8000,8000,500,500,8000"
-```
-
-- **4 screens**: 8000x500, 500x8000, 8000x500, 500x8000
-- **~17,000 x 17,000 pixel bounding box extension**
-- **~64MB total RAM**
-
-### Medium High Sensitivity
-
-```bash
-scripts/apply-arrangement.sh -l "8000,500,500,8000,4000,500,500,4000"
-```
-
-- **4 screens**: 8000x500, 500x8000, 4000x500, 500x4000
-- **~12,500 x 12,500 pixel bounding box extension**
-- **~48MB total RAM**
-
-### Medium Sensitivity
-
-```bash
-scripts/apply-arrangement.sh -l "8000,500,500,8000"
-```
-
-- **2 screens**: 8000x500, 500x8000
-- **~8,500 x 8,500 pixel bounding box extension**
-- **~32MB total RAM**
-
-### Medium Medium High Sensitivity
-
-```bash
-scripts/apply-arrangement.sh -l "8000,500,500,8000,2000,500,500,2000"
-```
-
-- **4 screens**: 8000x500, 500x8000, 2000x500, 500x2000
-- **~10,500 x 10,500 pixel bounding box extension**
-- **~40MB total RAM**
-
 ### Low Sensitivity
 
 ```bash
 scripts/apply-arrangement.sh -l "4000,500,500,4000"
 ```
 
-- **2 screens**: 4000x500, 500x4000
+- **2 screens**: 500x4000, 4000x500
 - **~4,500 x 4,500 pixel bounding box extension**
 - **~16MB total RAM**
+
+### Medium Sensitivity
+
+```bash
+scripts/apply-arrangement.sh -l "3750,500,500,3750,3750,500,500,3750"
+```
+
+- **4 screens**: 500x3750, 3750x500, 500x3750, 3750x500
+- **~8,500 x 8,500 pixel bounding box extension**
+- **~30MB total RAM**
+
+### Medium Medium High Sensitivity
+
+```bash
+scripts/apply-arrangement.sh -l "5000,500,500,5000,5000,500,500,5000"
+```
+
+- **4 screens**: 500x5000, 5000x500, 500x5000, 5000x500
+- **~11,000 x 11,000 pixel bounding box extension**
+- **~40MB total RAM**
+
+### Medium High Sensitivity
+
+```bash
+scripts/apply-arrangement.sh -l "6000,500,500,6000,6000,500,500,6000"
+```
+
+- **4 screens**: 500x6000, 6000x500, 500x6000, 6000x500
+- **~13,000 x 13,000 pixel bounding box extension**
+- **~48MB total RAM**
+
+### High Sensitivity
+
+```bash
+scripts/apply-arrangement.sh -l "5500,500,500,5500,5500,500,500,5500,5500,500,500,5500"
+```
+
+- **6 screens**: 500x5500, 5500x500 (×3 pairs)
+- **~18,000 x 18,000 pixel bounding box extension**
+- **~66MB total RAM**
+
+### Ultra High Sensitivity
+
+```bash
+scripts/apply-arrangement.sh -l "7600,500,500,7600,7600,500,500,7600,7600,500,500,7600"
+```
+
+- **6 screens**: 500x7600, 7600x500 (×3 pairs)
+- **~24,300 x 24,300 pixel bounding box extension**
+- **~91MB total RAM**
+- This is the **practical ceiling**: 6 screens (the recommended max) × the ~7600px dimension cap ≈ 24,300px. A larger box would need more than 6 screens.
 
 ## Usage
 
@@ -98,20 +101,20 @@ scripts/apply-arrangement.sh -s SIZE -n COUNT
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `-s SIZE` | Size of each square virtual screen (pixels) | 8192 |
+| `-s SIZE` | Size of each square virtual screen (pixels) | 7600 |
 | `-n COUNT` | Number of virtual screens to create | 3 |
 | `-l LIST` | Comma-separated height,width pairs for each screen | - |
 | `-h` | Show help message | - |
 
-**Note:** Use either `-s`/`-n` for uniform squares OR `-l` for custom dimensions, not both.
+**Note:** Use either `-s`/`-n` for uniform squares OR `-l` for custom dimensions, not both. Every dimension must be ≤ ~7600px (see [Maximum Virtual Screen Dimension](#maximum-virtual-screen-dimension)); the `-s` default is **7600** (just under the cap) — don't raise it above ~7600 or the screens won't connect.
 
 ### Other Configurations
 
 ```bash
-# Smaller bounding box, less RAM (~32MB)
-./apply-arrangement.sh -l "8000,500,500,8000"
+# Custom bounding box from skinny rectangles (every dimension must be <= ~7600px)
+./apply-arrangement.sh -l "6000,500,500,6000"
 
-# Testing - verify arrangement works
+# Testing - verify arrangement works (small square screens)
 ./apply-arrangement.sh -s 1000 -n 2
 ```
 
@@ -133,6 +136,8 @@ Virtual screens arranged diagonally (corner-to-corner):
 
 Each virtual screen's bottom-right corner touches the next screen's top-left corner, forming a diagonal chain that ends at the external monitor.
 
+When no external monitor is connected, the chain ends at the **built-in display** instead (laptop-only mode); the built-in becomes the anchor and the main display. See the laptop-only fallback note under [What the Script Does](#what-the-script-does).
+
 ## What the Script Does
 
 1. **Ensures BetterDisplay is running** - Starts it if not already open
@@ -145,11 +150,13 @@ Each virtual screen's bottom-right corner touches the next screen's top-left cor
 8. **Sets external monitor as main display** - Done last to prevent issues
 9. **Moves all windows to main display** - So they're visible after arrangement
 
+> **Laptop-only fallback:** If the external monitor is not connected, the script automatically switches to **laptop-only mode**, using the **built-in display as the anchor**. Virtual screens are still created (chained to the built-in's top-left corner) and the built-in is set as the main display last. Steps 3–4 above (external monitor resolution, centering the built-in below the external) are skipped. No flag is needed — detection is automatic.
+
 ## Prerequisites
 
 - **BetterDisplay** must be installed (the script will start it if not running)
 - **betterdisplaycli** must be at `~/.local/bin/betterdisplaycli`
-- External monitor must be named "G34WQC A" (hardcoded in script)
+- External monitor is **optional**; if connected it must be named "G34WQC A" (hardcoded in script). If not connected, the script falls back to laptop-only mode automatically.
 - Built-in display must be named "Built-in Display"
 
 ## Known Limitations
@@ -158,9 +165,15 @@ Each virtual screen's bottom-right corner touches the next screen's top-left cor
 
 **Keep to 6 or fewer virtual screens.** Testing showed 12 screens caused severe system slowdown requiring a full restart.
 
+### Maximum Virtual Screen Dimension
+
+**Every virtual-screen width and height must be ≤ 7600px.** A screen created with a dimension of ~7700px or larger *is created but never connects* — it reports zero display modes, so it never gets a resolution or a position and does nothing. (Verified on this machine: `7500x500` and `7600x500` connect with valid modes; `7700x500` and `7800x500` do not. HiDPI on/off makes no difference; it is the raw dimension, not the pixel count or aspect ratio.) **7600px is the largest value that connects — there is essentially no headroom above it, so drop to ≤ 7500px if you want a safety margin.**
+
+Consequence: build a larger bounding box from *more* skinny screens, not bigger ones. This is why the configs above cap each dimension at ≤ 7600px. Earlier configs that used 8000px dimensions (Medium and above) silently produced disconnected, unusable screens. The `-s` flag's default is set to **7600** to stay just under the cap.
+
 ### Minimum Skinny Dimension
 
-The skinniest "safe" dimension is **500 pixels**. Dimensions like 8000x100 are marked "Unsafe" by BetterDisplay and won't activate.
+The skinniest "safe" dimension is **500 pixels**. A skinny side below 500 (e.g. a 100px-tall bar) is marked "Unsafe" by BetterDisplay and won't activate. All configs above use 500px for the skinny side.
 
 ## Troubleshooting
 
@@ -229,12 +242,12 @@ If set early, macOS may re-select a different main display during subsequent ope
 
 ### RAM Usage
 
-Virtual screen RAM scales with pixel count:
-- 8000x8000 = ~256MB per screen
-- 8000x500 = ~16MB per screen
+Virtual screen RAM scales with pixel count (~4 bytes/pixel):
+- 7600x500 = ~15MB per screen
+- 3750x500 = ~7.5MB per screen
 - 2000x2000 = ~16MB per screen
 
-Skinny rectangles achieve **8x fewer pixels** for similar bounding box.
+Skinny rectangles achieve **far fewer pixels** for a similar bounding box (e.g. a 500px-tall bar extends the box as much as a square of the same width, at a fraction of the memory).
 
 ### CPU Optimization (colorsyncd)
 

@@ -4,7 +4,7 @@
 #
 # Usage: ./apply-arrangement.sh -s SIZE -n COUNT
 #        ./apply-arrangement.sh -l "h1,w1,h2,w2,..."
-#   -s SIZE   Size of each square virtual screen (e.g., 2000 or 8192)
+#   -s SIZE   Size of each square virtual screen (e.g., 2000 or 7600; max ~7600)
 #   -n COUNT  Number of virtual screens to create
 #   -l LIST   Comma-separated list of height,width pairs for each screen
 #
@@ -14,6 +14,12 @@
 #   - Virtual screens are created ONE AT A TIME, each positioned before the next is created
 #   - External monitor is set as main LAST
 #   See NOTES.md for details on why this approach was chosen.
+#
+# LAPTOP-ONLY FALLBACK:
+#   - If the external monitor is NOT connected, the BUILT-IN display becomes the
+#     ANCHOR instead. Virtual screens are still created (chained to the built-in's
+#     top-left corner) and the built-in is set as main LAST. All external-monitor
+#     steps (resolution, centering the built-in below it, set-main) are skipped.
 
 set -e
 
@@ -38,7 +44,7 @@ BUILTIN_DISPLAY_NAME="Built-in Display"
 BUILTIN_WIDTH=1512
 
 # Default values
-DEFAULT_SIZE=8192
+DEFAULT_SIZE=7600  # kept under the ~7600px virtual-screen dimension cap (see SKILL.md)
 DEFAULT_COUNT=3
 
 # ============================================================================
@@ -62,7 +68,7 @@ Options:
   -h        Show this help message
 
 Examples:
-  $(basename "$0") -s 8192 -n 3                  # 3 large screens (8192x8192)
+  $(basename "$0") -s 7600 -n 3                  # 3 large screens (7600x7600)
   $(basename "$0") -s 2000 -n 5                  # 5 small screens (2000x2000)
   $(basename "$0") -l "1000,2000,2000,1000"      # 2 screens: 1000x2000 and 2000x1000
 
@@ -88,7 +94,10 @@ error() {
 }
 
 warn() {
-    echo "  WARNING: $1"
+    # Write to stderr so warnings are never captured by $(...) command
+    # substitution (e.g. in the get_*_position helpers, where a captured
+    # warning would corrupt the parsed coordinates and break arithmetic).
+    echo "  WARNING: $1" >&2
 }
 
 ensure_betterdisplay_running() {
@@ -144,10 +153,14 @@ log_all_display_states() {
     log "--- Current Display States ---"
 
     # External monitor
-    local ext_pos ext_res
-    ext_pos=$(get_display_position_by_name "$EXTERNAL_MONITOR_NAME")
-    ext_res=$(get_display_resolution_by_name "$EXTERNAL_MONITOR_NAME")
-    log "  External ($EXTERNAL_MONITOR_NAME): pos=$ext_pos res=$ext_res"
+    if [ "${EXTERNAL_CONNECTED:-true}" = true ]; then
+        local ext_pos ext_res
+        ext_pos=$(get_display_position_by_name "$EXTERNAL_MONITOR_NAME")
+        ext_res=$(get_display_resolution_by_name "$EXTERNAL_MONITOR_NAME")
+        log "  External ($EXTERNAL_MONITOR_NAME): pos=$ext_pos res=$ext_res"
+    else
+        log "  External ($EXTERNAL_MONITOR_NAME): not connected"
+    fi
 
     # Built-in display
     local builtin_pos builtin_res
@@ -180,6 +193,16 @@ log_all_display_states() {
 # ============================================================================
 # External Monitor Functions (Anchor)
 # ============================================================================
+
+external_monitor_connected() {
+    # Returns success (0) if the external monitor is connected, failure (1) if not.
+    # A connected display reports a valid "XxY" placement; a disconnected one
+    # reports nothing on stdout (BetterDisplay prints "Failed." to stderr, which
+    # we discard). Always call this in a conditional so `set -e` ignores a false.
+    local placement
+    placement=$($CLI get -name="$EXTERNAL_MONITOR_NAME" -placement 2>/dev/null | head -1 || echo "")
+    [[ "$placement" =~ ^-?[0-9]+x-?[0-9]+$ ]]
+}
 
 get_external_monitor_position() {
     # Get the current position of the external monitor (our anchor)
@@ -243,6 +266,30 @@ position_builtin_display_centered_below_anchor() {
     local actual_pos
     actual_pos=$(get_display_position_by_name "$BUILTIN_DISPLAY_NAME")
     debug "Built-in display actual position: $actual_pos"
+}
+
+get_builtin_display_position() {
+    # Get the current position of the built-in display (the anchor in laptop-only
+    # mode). Returns "X Y" format. As the main display it normally sits at 0x0.
+    local placement
+    placement=$($CLI get -name="$BUILTIN_DISPLAY_NAME" -placement 2>/dev/null | head -1 || echo "")
+
+    if [ -z "$placement" ]; then
+        warn "Could not get built-in display position, assuming 0x0"
+        echo "0 0"
+        return
+    fi
+
+    # Parse "XxY" format to "X Y"
+    echo "$placement" | tr 'x' ' '
+}
+
+set_builtin_as_main() {
+    log "Setting built-in display as main display..."
+    if ! $CLI set -name="$BUILTIN_DISPLAY_NAME" -main=on 2>/dev/null; then
+        warn "Failed to set built-in display as main"
+    fi
+    sleep 1
 }
 
 # ============================================================================
@@ -602,6 +649,16 @@ main() {
     # Check prerequisites
     check_prerequisites
 
+    # Detect the external monitor. If it's not connected, fall back to
+    # laptop-only mode with the built-in display as the anchor.
+    # EXTERNAL_CONNECTED is intentionally global so log_all_display_states sees it.
+    if external_monitor_connected; then
+        EXTERNAL_CONNECTED=true
+    else
+        EXTERNAL_CONNECTED=false
+        warn "External monitor '$EXTERNAL_MONITOR_NAME' not connected — using laptop-only mode (built-in display as anchor)"
+    fi
+
     # Start
     echo ""
     echo "Applying display arrangement..."
@@ -613,6 +670,11 @@ main() {
     else
         echo "  Configuration: ${count}x virtual screens at ${size}x${size}"
     fi
+    if [ "$EXTERNAL_CONNECTED" = true ]; then
+        echo "  Mode: external monitor connected (anchor: $EXTERNAL_MONITOR_NAME)"
+    else
+        echo "  Mode: laptop-only (anchor: $BUILTIN_DISPLAY_NAME)"
+    fi
     echo ""
 
     # Log initial state
@@ -622,20 +684,30 @@ main() {
     # Step 1: Delete any existing virtual screens
     clear_all_virtual_screens
 
-    # Step 2: Get external monitor position (it's our anchor - we don't move it)
-    log "Getting external monitor position (anchor)..."
-    local anchor_pos
-    anchor_pos=$(get_external_monitor_position)
-    local anchor_x anchor_y
-    anchor_x=$(echo "$anchor_pos" | awk '{print $1}')
-    anchor_y=$(echo "$anchor_pos" | awk '{print $2}')
-    log "External monitor (anchor) at ($anchor_x, $anchor_y)"
+    # Step 2: Determine the anchor display position (we never move the anchor).
+    #   external monitor if connected, otherwise the built-in display.
+    local anchor_pos anchor_x anchor_y
+    if [ "$EXTERNAL_CONNECTED" = true ]; then
+        log "Getting external monitor position (anchor)..."
+        anchor_pos=$(get_external_monitor_position)
+        anchor_x=$(echo "$anchor_pos" | awk '{print $1}')
+        anchor_y=$(echo "$anchor_pos" | awk '{print $2}')
+        log "External monitor (anchor) at ($anchor_x, $anchor_y)"
 
-    # Step 3: Set external monitor resolution (but don't move it)
-    set_external_monitor_resolution
+        # Step 3: Set external monitor resolution (but don't move it)
+        set_external_monitor_resolution
 
-    # Step 4: Position built-in display centered below external (before creating virtual screens)
-    position_builtin_display_centered_below_anchor "$anchor_x" "$anchor_y"
+        # Step 4: Position built-in display centered below external (before creating virtual screens)
+        position_builtin_display_centered_below_anchor "$anchor_x" "$anchor_y"
+    else
+        log "Getting built-in display position (anchor)..."
+        anchor_pos=$(get_builtin_display_position)
+        anchor_x=$(echo "$anchor_pos" | awk '{print $1}')
+        anchor_y=$(echo "$anchor_pos" | awk '{print $2}')
+        log "Built-in display (anchor) at ($anchor_x, $anchor_y)"
+        # Laptop-only: the built-in IS the anchor, so we leave its resolution and
+        # position untouched. Virtual screens will chain to its top-left corner.
+    fi
 
     # Log state before creating virtual screens
     log "State before creating virtual screens:"
@@ -650,8 +722,13 @@ main() {
         create_virtual_screens_diagonally "$size" "$count" "$anchor_x" "$anchor_y"
     fi
 
-    # Step 6: Set external monitor as main display LAST
-    set_main_display
+    # Step 6: Set the anchor as main display LAST (external if connected,
+    # otherwise the built-in in laptop-only mode)
+    if [ "$EXTERNAL_CONNECTED" = true ]; then
+        set_main_display
+    else
+        set_builtin_as_main
+    fi
 
     # Step 7: Move windows to main display
     move_all_windows_to_main_display
@@ -662,14 +739,18 @@ main() {
     log_all_display_states
 
     # Summary
-    local builtin_x=$((anchor_x + (EXTERNAL_WIDTH - BUILTIN_WIDTH) / 2))
-    local builtin_y=$((anchor_y + EXTERNAL_HEIGHT))
-
     echo ""
     echo "Display arrangement complete!"
     echo "  Expected positions:"
-    echo "    External monitor (anchor): ($anchor_x, $anchor_y)"
-    echo "    Built-in display: ($builtin_x, $builtin_y)"
+    if [ "$EXTERNAL_CONNECTED" = true ]; then
+        local builtin_x=$((anchor_x + (EXTERNAL_WIDTH - BUILTIN_WIDTH) / 2))
+        local builtin_y=$((anchor_y + EXTERNAL_HEIGHT))
+        echo "    External monitor (anchor): ($anchor_x, $anchor_y)"
+        echo "    Built-in display: ($builtin_x, $builtin_y)"
+    else
+        echo "    Built-in display (anchor): ($anchor_x, $anchor_y)"
+        echo "    External monitor: not connected (laptop-only mode)"
+    fi
 
     if [ "$count" -eq 0 ]; then
         echo "    (No virtual screens)"
